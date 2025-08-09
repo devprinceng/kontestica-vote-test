@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vote for Contestant</title>
+    <script src="https://js.paystack.co/v1/inline.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+    <div class="bg-white p-6 rounded shadow-md w-full max-w-md">
+        <h4 class="text-2xl font-bold mb-2 text-blue-700">
+            <a href="./register-contestant.html">Register Contestant</a>
+        </h4>
+        <h1 class="text-2xl font-bold mb-4">Vote for Contestant</h1>
+
+        <form id="voteForm" class="space-y-4">
+            <div>
+                <label for="email" class="block text-sm font-medium">Your Email</label>
+                <input type="email" id="email" required class="mt-1 block w-full border px-3 py-2 rounded" />
+            </div>
+
+            <div>
+                <label for="votes" class="block text-sm font-medium">Number of Votes</label>
+                <input type="number" id="votes" min="1" value="1" required
+                    class="mt-1 block w-full border px-3 py-2 rounded" />
+            </div>
+
+            <div>
+                <label for="amount" class="block text-sm font-medium">Amount (₦)</label>
+                <input type="text" id="amount" value="200" readonly
+                    class="mt-1 block w-full bg-gray-100 border px-3 py-2 rounded" />
+            </div>
+
+            <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded w-full">Vote</button>
+        </form>
+
+        <div id="responseMsg" class="mt-4 text-sm text-center"></div>
+    </div>
+
+    <script>
+        const voteForm = document.getElementById('voteForm');
+        const responseMsg = document.getElementById('responseMsg');
+        const votesInput = document.getElementById('votes');
+        const amountInput = document.getElementById('amount');
+
+        const CONTESTANT_ID = "68743e65f4cad43c3c951674";
+        const VOTE_PRICE = 200; // 
+        const BACKEND_URL = `http://localhost:3000/api/vote-contestants/${CONTESTANT_ID}`;
+        const PAYSTACK_PUBLIC_KEY = 'pk_test_'; //** Replace with real key
+
+        // 💡 Update amount when votes change
+        votesInput.addEventListener('input', () => {
+            const votes = parseInt(votesInput.value) || 1;
+            amountInput.value = votes * VOTE_PRICE;
+        });
+
+        voteForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const email = document.getElementById('email').value;
+            const votes = parseInt(votesInput.value);
+            const amount = votes * VOTE_PRICE * 100; // Kobo
+
+            const handler = PaystackPop.setup({
+                key: PAYSTACK_PUBLIC_KEY,
+                email,
+                amount,
+                currency: 'NGN',
+                callback: function (response) {
+                    const reference = response.reference;
+                    console.log("Payment successful:", response);
+                    console.log("payment reference:", reference);
+                    console.log("email:", email);
+
+                    responseMsg.innerText = "Verifying vote...";
+
+                    // Send reference to backend
+                    fetch(BACKEND_URL, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ paymentReference: reference, email })
+                    })
+                        .then(res => res.json())
+                        .then(data => {
+                            if (data.success) {
+                                responseMsg.innerText = `✅ ${data.message}. Total Votes: ${data.votes}`;
+                            } else {
+                                responseMsg.innerText = `❌ ${data.message}`;
+                            }
+                        })
+                        .catch(err => {
+                            console.error(err);
+                            responseMsg.innerText = "❌ Error occurred while verifying vote.";
+                        });
+                },
+                onClose: function () {
+                    responseMsg.innerText = "Payment closed by user.";
+                }
+            });
+
+            handler.openIframe();
+        });
+    </script>
+</body>
+
+</html>
