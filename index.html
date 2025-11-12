@@ -46,9 +46,10 @@
         const votesInput = document.getElementById('votes');
         const amountInput = document.getElementById('amount');
 
-        const CONTESTANT_ID = "68743e65f4cad43c3c951674";
+        const CONTESTANT_ID = "69145cac146f0a0e0426d4f2";
         const VOTE_PRICE = 200; // 
-        const BACKEND_URL = `http://localhost:3000/api/vote-contestants/${CONTESTANT_ID}`;
+        const BASE_URL = "http://localhost:3001";
+        const BACKEND_URL = `${BASE_URL}/api/vote-contestants/${CONTESTANT_ID}`;
         const PAYSTACK_PUBLIC_KEY = 'pk_test_'; //** Replace with real key
 
         // 💡 Update amount when votes change
